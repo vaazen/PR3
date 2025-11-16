@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Электронный дневник - Продвинутая версия</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* ==================== Header & Navigation ====================  */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .user-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .search-box {
+            flex: 1;
+            max-width: 400px;
+            display: flex;
+            gap: 10px;
+            margin: 0 30px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .search-results {
+            position: absolute;
+            top: 70px;
+            background: white;
+            border-radius: 10px;
+            width: 380px;
+            max-height: 400px;
+            overflow-y: auto;
+            display: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+        }
+
+        .search-results.active {
+            display: block;
+        }
+
+        .search-result-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .search-result-item:hover {
+            background: #f5f5f5;
+        }
+
+        .search-result-category {
+            font-size: 12px;
+            color: #999;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            padding: 5px 15px;
+        }
+
+        .btn-logout {
+            padding: 10px 20px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-logout:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.3);
+        }
+
+        /* ==================== Main Layout ====================  */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .sidebar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            height: fit-content;
+            position: sticky;
+            top: 80px;
+        }
+
+        .menu-item {
+            padding: 15px 20px;
+            margin: 8px 0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #666;
+        }
+
+        .menu-item:hover {
+            background: #f0f0f0;
+            transform: translateX(5px);
+        }
+
+        .menu-item.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .menu-icon {
+            font-size: 18px;
+        }
+
+        /* ==================== Content Area ====================  */
+        .content {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .view {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .view-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 30px;
+            color: #333;
+        }
+
+        /* ==================== Forms ====================  */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-input, .form-textarea, .form-select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus, .form-textarea:focus, .form-select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* ==================== Buttons ====================  */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-danger {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ff5252;
+        }
+
+        .btn-success {
+            background: #51cf66;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #40c057;
+        }
+
+        /* ==================== Cards & Lists ====================  */
+        .card {
+            background: #f9f9f9;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .card-subtitle {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .card-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-pending {
+            background: #fff3bf;
+            color: #856404;
+        }
+
+        .badge-completed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-overdue {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* ==================== Tables ====================  */
+        .table-wrapper {
+            overflow-x: auto;
+            margin: 20px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        table th {
+            background: #f5f5f5;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        table td {
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        table tr:hover {
+            background: #f9f9f9;
+        }
+
+        /* ==================== Cart ====================  */
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .cart-item-info {
+            flex: 1;
+        }
+
+        .cart-item-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .cart-item-price {
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .cart-item-quantity {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: white;
+            border-radius: 5px;
+            padding: 5px;
+        }
+
+        .cart-total {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px 0;
+            border-top: 2px solid #e0e0e0;
+            font-size: 20px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        /* ==================== Filters ====================  */
+        .filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f5f5f5;
+            border-radius: 12px;
+        }
+
+        .filter-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .filter-group select, .filter-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        /* ==================== Modal ====================  */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        /* ==================== Statistics ====================  */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            margin-top: 10px;
+            opacity: 0.9;
+        }
+
+        /* ==================== Alerts ====================  */
+        .alert {
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left: 4px solid #17a2b8;
+        }
+
+        /* ==================== Responsive ====================  */
+        @media (max-width: 768px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+                position: static;
+                background: transparent;
+                box-shadow: none;
+                padding: 0;
+            }
+
+            .menu-item {
+                flex: 1;
+                min-width: 150px;
+                background: rgba(255, 255, 255, 0.95);
+                box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            }
+
+            .search-box {
+                max-width: 100%;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .filters {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- ==================== Header ====================  -->
+    <div class="header">
+        <div class="logo">📚 Электронный дневник 2.0</div>
+        <div class="search-box" style="position: relative;">
+            <input type="text" id="searchInput" placeholder="Поиск...">
+            <div id="searchResults" class="search-results"></div>
+        </div>
+        <div class="user-info">
+            <div class="user-avatar" id="userAvatar">👤</div>
+            <div class="user-name" id="userName">Гость</div>
+            <button class="btn-logout" onclick="logout()">Выход</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- ==================== Main Layout ====================  -->
+        <div class="main-layout">
+            <!-- ==================== Sidebar ====================  -->
+            <div class="sidebar" id="sidebar">
+                <div class="menu-item active" onclick="showView('dashboard')">📊 Панель управления</div>
+                <div class="menu-item" onclick="showView('profile')">👤 Профиль</div>
+                <div class="menu-item" onclick="showView('grades')">📝 Оценки</div>
+                <div class="menu-item" onclick="showView('homework')">📚 ДЗ</div>
+                <div class="menu-item" onclick="showView('timetable')">📅 Расписание</div>
+                <div class="menu-item" onclick="showView('shop')">🛍️ Магазин</div>
+                <div class="menu-item" onclick="showView('cart')">🛒 Корзина</div>
+                <div class="menu-item" onclick="showView('feedback')">💬 Обратная связь</div>
+                <div class="menu-item" onclick="showView('support')">🆘 Поддержка</div>
+                <div class="menu-item" onclick="showView('notifications')">🔔 Уведомления</div>
+            </div>
+
+            <!-- ==================== Content ====================  -->
+            <div class="content">
+                <!-- Dashboard -->
+                <div id="dashboard" class="view active">
+                    <h1 class="view-title">📊 Панель управления</h1>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-value" id="statGrades">0</div>
+                            <div class="stat-label">Оценок</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="statHomework">0</div>
+                            <div class="stat-label">ДЗ назначено</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="statAverage">--</div>
+                            <div class="stat-label">Средняя оценка</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="statCart">0</div>
+                            <div class="stat-label">В корзине</div>
+                        </div>
+                    </div>
+                    <h2 style="margin-top: 30px; margin-bottom: 15px;">Последние события</h2>
+                    <div id="recentEvents"></div>
+                </div>
+
+                <!-- Profile -->
+                <div id="profile" class="view">
+                    <h1 class="view-title">👤 Мой профиль</h1>
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" id="profileEmail" class="form-input" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Имя</label>
+                        <input type="text" id="profileName" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Класс</label>
+                        <input type="text" id="profileClass" class="form-input" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Телефон</label>
+                        <input type="tel" id="profilePhone" class="form-input" placeholder="+7 (999) 999-99-99">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Роль</label>
+                        <input type="text" id="profileRole" class="form-input" readonly>
+                    </div>
+
+                    <h2 style="margin-top: 30px; margin-bottom: 15px;">Безопасность</h2>
+                    <div class="form-group">
+                        <label class="form-label">Старый пароль</label>
+                        <input type="password" id="oldPassword" class="form-input">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Новый пароль</label>
+                        <input type="password" id="newPassword" class="form-input">
+                    </div>
+                    <button class="btn btn-primary" onclick="updateProfile()">💾 Сохранить профиль</button>
+                    <button class="btn btn-primary" onclick="changePassword()" style="margin-left: 10px;">🔒 Изменить пароль</button>
+                </div>
+
+                <!-- Grades -->
+                <div id="grades" class="view">
+                    <h1 class="view-title">📝 Оценки</h1>
+                    <button class="btn btn-primary" onclick="showModal('addGradeModal')">➕ Добавить оценку</button>
+                    <div id="gradesList"></div>
+                </div>
+
+                <!-- Homework -->
+                <div id="homework" class="view">
+                    <h1 class="view-title">📚 Домашние задания</h1>
+                    <div class="filters">
+                        <div class="filter-group">
+                            <label>Статус</label>
+                            <select id="homeworkFilter" onchange="filterHomework()">
+                                <option value="">Все</option>
+                                <option value="pending">Ожидают</option>
+                                <option value="completed">Выполнены</option>
+                                <option value="overdue">Просрочены</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="showModal('addHomeworkModal')">➕ Добавить ДЗ</button>
+                    <div id="homeworkList"></div>
+                </div>
+
+                <!-- Timetable -->
+                <div id="timetable" class="view">
+                    <h1 class="view-title">📅 Расписание</h1>
+                    <button class="btn btn-primary" onclick="showModal('addTimetableModal')">➕ Добавить урок</button>
+                    <div class="table-wrapper" style="margin-top: 20px;">
+                        <table id="timetableTable">
+                            <thead>
+                                <tr>
+                                    <th>День</th>
+                                    <th>Время</th>
+                                    <th>Предмет</th>
+                                    <th>Кабинет</th>
+                                    <th>Учитель</th>
+                                </tr>
+                            </thead>
+                            <tbody id="timetableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Shop -->
+                <div id="shop" class="view">
+                    <h1 class="view-title">🛍️ Магазин</h1>
+                    <div class="filters">
+                        <div class="filter-group">
+                            <label>Категория</label>
+                            <select id="categoryFilter" onchange="filterProducts()">
+                                <option value="">Все</option>
+                                <option value="books">Книги</option>
+                                <option value="stationery">Канцтовары</option>
+                                <option value="electronics">Электроника</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Мин. цена</label>
+                            <input type="number" id="minPrice" placeholder="0" onchange="filterProducts()">
+                        </div>
+                        <div class="filter-group">
+                            <label>Макс. цена</label>
+                            <input type="number" id="maxPrice" placeholder="10000" onchange="filterProducts()">
+                        </div>
+                    </div>
+                    <div id="productsList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px;"></div>
+                </div>
+
+                <!-- Cart -->
+                <div id="cart" class="view">
+                    <h1 class="view-title">🛒 Корзина</h1>
+                    <div id="cartItems"></div>
+                    <div class="cart-total">
+                        <span>Итого:</span>
+                        <span id="cartTotal">0₽</span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Адрес доставки</label>
+                        <input type="text" id="deliveryAddress" class="form-input" placeholder="Ул. Пушкина, д. 1">
+                    </div>
+                    <button class="btn btn-success" onclick="checkout()" style="width: 100%;">💳 Оформить заказ</button>
+                </div>
+
+                <!-- Feedback -->
+                <div id="feedback" class="view">
+                    <h1 class="view-title">💬 Обратная связь</h1>
+                    <div class="form-group">
+                        <label class="form-label">Тема</label>
+                        <input type="text" id="feedbackSubject" class="form-input" placeholder="Тема обращения">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Сообщение</label>
+                        <textarea id="feedbackMessage" class="form-textarea" placeholder="Ваше сообщение"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Оценка</label>
+                        <select id="feedbackRating" class="form-select">
+                            <option value="">Выберите оценку</option>
+                            <option value="1">1 звезда ⭐</option>
+                            <option value="2">2 звезды ⭐⭐</option>
+                            <option value="3">3 звезды ⭐⭐⭐</option>
+                            <option value="4">4 звезды ⭐⭐⭐⭐</option>
+                            <option value="5">5 звезд ⭐⭐⭐⭐⭐</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="submitFeedback()" style="width: 100%;">📤 Отправить</button>
+                </div>
+
+                <!-- Support -->
+                <div id="support" class="view">
+                    <h1 class="view-title">🆘 Техническая поддержка</h1>
+                    <button class="btn btn-primary" onclick="showModal('addTicketModal')">🎫 Создать тикет</button>
+                    <div id="ticketsList" style="margin-top: 20px;"></div>
+                </div>
+
+                <!-- Notifications -->
+                <div id="notifications" class="view">
+                    <h1 class="view-title">🔔 Уведомления</h1>
+                    <div id="notificationsList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Alerts ====================  -->
+    <div id="alertBox" class="alert"></div>
+
+    <!-- ==================== Modals ====================  -->
+    <div id="addGradeModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('addGradeModal')">✕</button>
+            <h2 class="modal-title">Добавить оценку</h2>
+            <div class="form-group">
+                <label class="form-label">Предмет</label>
+                <input type="text" id="gradeSubject" class="form-input" placeholder="Математика">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Оценка</label>
+                <select id="gradeValue" class="form-select">
+                    <option>2</option>
+                    <option>3</option>
+                    <option>4</option>
+                    <option>5</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Комментарий</label>
+                <textarea id="gradeComment" class="form-textarea" placeholder="Опционально"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="addGrade()" style="width: 100%;">Добавить</button>
+        </div>
+    </div>
+
+    <div id="addHomeworkModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('addHomeworkModal')">✕</button>
+            <h2 class="modal-title">Добавить ДЗ</h2>
+            <div class="form-group">
+                <label class="form-label">Предмет</label>
+                <input type="text" id="hwSubject" class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Задание</label>
+                <textarea id="hwText" class="form-textarea"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Срок</label>
+                <input type="date" id="hwDeadline" class="form-input">
+            </div>
+            <button class="btn btn-primary" onclick="addHomework()" style="width: 100%;">Добавить</button>
+        </div>
+    </div>
+
+    <div id="addTimetableModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('addTimetableModal')">✕</button>
+            <h2 class="modal-title">Добавить урок</h2>
+            <div class="form-group">
+                <label class="form-label">День</label>
+                <select id="ttDay" class="form-select">
+                    <option>Понедельник</option>
+                    <option>Вторник</option>
+                    <option>Среда</option>
+                    <option>Четверг</option>
+                    <option>Пятница</option>
+                    <option>Суббота</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Время</label>
+                <input type="time" id="ttTime" class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Предмет</label>
+                <input type="text" id="ttSubject" class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Кабинет</label>
+                <input type="text" id="ttRoom" class="form-input" placeholder="301">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Учитель</label>
+                <input type="text" id="ttTeacher" class="form-input" placeholder="Иван Иванович">
+            </div>
+            <button class="btn btn-primary" onclick="addTimetable()" style="width: 100%;">Добавить</button>
+        </div>
+    </div>
+
+    <div id="addTicketModal" class="modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('addTicketModal')">✕</button>
+            <h2 class="modal-title">Создать тикет поддержки</h2>
+            <div class="form-group">
+                <label class="form-label">Заголовок</label>
+                <input type="text" id="ticketTitle" class="form-input">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Описание</label>
+                <textarea id="ticketDescription" class="form-textarea"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Категория</label>
+                <select id="ticketCategory" class="form-select">
+                    <option value="technical">Технический сбой</option>
+                    <option value="account">Проблема аккаунта</option>
+                    <option value="payment">Проблема платежа</option>
+                    <option value="other">Другое</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Приоритет</label>
+                <select id="ticketPriority" class="form-select">
+                    <option value="low">Низкий</option>
+                    <option value="medium">Средний</option>
+                    <option value="high">Высокий</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="addTicket()" style="width: 100%;">Создать</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://localhost:8000";
+        let currentUser = null;
+        let token = null;
+
+        // ==================== Authentication ====================
+
+        function login() {
+            const email = document.getElementById("loginEmail").value;
+            const password = document.getElementById("loginPassword").value;
+
+            if (!email || !password) {
+                showAlert("Заполните все поля", "error");
+                return;
+            }
+
+            fetch(`${API_URL}/auth/login`, {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: `username=${email}&password=${password}`
+            })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.access_token) {
+                        token = data.access_token;
+                        currentUser = data.user;
+                        localStorage.setItem("token", token);
+                        localStorage.setItem("user", JSON.stringify(currentUser));
+                        showAlert("Добро пожаловать!", "success");
+                        setupUI();
+                    } else {
+                        showAlert("Ошибка при входе", "error");
+                    }
+                })
+                .catch(() => showAlert("Ошибка сети", "error"));
+        }
+
+        function register() {
+            const name = document.getElementById("registerName").value;
+            const email = document.getElementById("registerEmail").value;
+            const password = document.getElementById("registerPassword").value;
+            const class_name = document.getElementById("registerClass").value;
+
+            if (!name || !email || !password || !class_name) {
+                showAlert("Заполните все поля", "error");
+                return;
+            }
+
+            fetch(`${API_URL}/auth/register`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, email, password, class_name })
+            })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.id) {
+                        showAlert("Регистрация успешна! Войдите в аккаунт.", "success");
+                    } else {
+                        showAlert("Ошибка регистрации", "error");
+                    }
+                });
+        }
+
+        function logout() {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            location.reload();
+        }
+
+        // ==================== UI Functions ====================
+
+        function setupUI() {
+            if (currentUser) {
+                document.getElementById("userName").textContent = currentUser.name;
+                document.getElementById("userAvatar").textContent = currentUser.name.charAt(0).toUpperCase();
+                document.getElementById("profileEmail").value = currentUser.email;
+                document.getElementById("profileName").value = currentUser.name;
+                document.getElementById("profileClass").value = currentUser.class_name;
+                document.getElementById("profileRole").value = currentUser.role;
+                document.getElementById("profilePhone").value = currentUser.phone || "";
+                loadDashboard();
+            }
+        }
+
+        function showView(name) {
+            document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+            document.querySelectorAll(".menu-item").forEach(m => m.classList.remove("active"));
+            document.getElementById(name).classList.add("active");
+            event.target.classList.add("active");
+
+            if (name === "grades") loadGrades();
+            if (name === "homework") loadHomework();
+            if (name === "timetable") loadTimetable();
+            if (name === "shop") loadProducts();
+            if (name === "cart") loadCart();
+            if (name === "support") loadTickets();
+            if (name === "notifications") loadNotifications();
+        }
+
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.add("active");
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove("active");
+        }
+
+        function showAlert(message, type = "info") {
+            const alert = document.getElementById("alertBox");
+            alert.textContent = message;
+            alert.className = `alert show alert-${type}`;
+            setTimeout(() => alert.classList.remove("show"), 3000);
+        }
+
+        // ==================== API Calls ====================
+
+        function loadDashboard() {
+            Promise.all([
+                fetch(`${API_URL}/grades`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
+                fetch(`${API_URL}/homework`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
+                fetch(`${API_URL}/grades/statistics`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json()),
+                fetch(`${API_URL}/cart`, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json())
+            ]).then(([grades, homework, stats, cart]) => {
+                document.getElementById("statGrades").textContent = grades.length;
+                document.getElementById("statHomework").textContent = homework.length;
+                document.getElementById("statCart").textContent = cart.length;
+
+                let avg = 0;
+                Object.values(stats).forEach(s => avg += s.average);
+                avg = Math.round(avg / Object.keys(stats).length * 10) / 10 || "--";
+                document.getElementById("statAverage").textContent = avg;
+
+                let events = `<p style="color: #999;">Недавно добавлено ${grades.length} оценок и ${homework.length} ДЗ</p>`;
+                document.getElementById("recentEvents").innerHTML = events;
+            });
+        }
+
+        function loadGrades() {
+            fetch(`${API_URL}/grades`, { headers: { Authorization: `Bearer ${token}` } })
+                .then(r => r.json())
+                .then(grades => {
+                    let html = "";
+                    grades.forEach(g => {
+                        html += `<div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <div class="card-title">${g.subject} - ${g.value}</div>
+                                    <div class="card-subtitle">Дата: ${g.date}</div>
+                                    ${g.comment ? `<div style="margin-top: 8px; color: #666;">${g.comment}</div>` : ""}
+                                </div>
+                            </div>
+                        </div>`;
+                    });
+                    document.getElementById("gradesList").innerHTML = html;
+                });
+        }
+
+        function loadHomework() {
+            fetch(`${API_URL}/homework`, { headers: { Authorization: `Bearer ${token}` } })
+                .then(r => r.json())
+                .then(items => {
+                    let html = "";
+                    items.forEach(h => {
+                        const status = h.status === "pending" ? "badge-pending" : h.status === "completed" ? "badge-completed" : "badge-overdue";
+                        html += `<div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <div class="card-title">${h.subject}</div>
+                                    <div class="card-subtitle">${h.text.substring(0, 50)}...</div>
+                                </div>
+                                <div class="card-badge ${status}">${h.status}</div>
+                            </div>
+                            <button class="btn btn-success btn-sm" onclick="updateHwStatus(${h.id}, 'completed')">✓ Выполнено</button>
+                        </div>`;
+                    });
+                    document.getElementById("homeworkList").innerHTML = html;
+                });
+        }
+
+        function loadTimetable() {
+            fetch(`${API_URL}/timetable`, { headers: { Authorization: `Bearer ${token}` } })
+                .then(r => r.json())
+                .then(items => {
+                    let html = "";
+                    items.forEach(t => {
+                        html += `<tr>
+                            <td>${t.day}</td>
+                            <td>${t.time}</td>
+                            <td>${t.subject}</td>
+                            <td>${t.room || "--"}</td>
+                            <td>${t.teacher || "--"}</td>
+                        </tr>`;
+                    });
+                    document.getElementById("timetableBody").innerHTML = html;
+                });
+        }
+
+        function loadProducts() {
+            const category = document.getElementById("categoryFilter").value;
+            const minPrice = document.getElementById("minPrice").value || 0;
+            const maxPrice = document.getElementById("maxPrice").value || 10000;
+
+            let url = `${API_URL}/products?min_price=${minPrice}&max_price=${maxPrice}`;
+            if (category) url += `&category=${category}`;
+
+            fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+                .then(r => r.json())
+                .then(products => {
+                    let html = "";
+                    products.forEach(p => {
+                        html += `<div class="card" style="border: none;">
+                            <div style="font-weight: 700; margin-bottom: 10px;">${p.name}</div>
+                            <div style="font-size: 14px; color: #666; margin-bottom: 10px;">${p.description || "Описание отсутствует"}</div>
+                            <div style="font-size: 16px; color: #667eea; font-weight: 700; margin-bottom: 10px;">${p.price}₽</div>
+                            <div style="font-size: 12px; color: #999; margin-bottom: 15px;">В наличии: ${p.stock}</div>
+                            <button class="btn btn-primary" onclick="addToCart(${p.id})" style="width: 100%;">🛒 В корзину</button>
+                        </div>`;
+                    });
+                    document.getElementById("productsList").innerHTML = html;
+                });
+        }
+
+        function loadCart() {
+            fetch(`${API_URL}/cart`, { headers: { Authorization: `Bearer ${token}` } })
+                .then(r => r.json())
+                .then(items => {
+                    let html = "";
+                    let total = 0;
+                    items.forEach(item => {
+                        html += `<div class="cart-item">
+                            <div class="cart-item-info">
+                                <div class="cart-item-name">Товар #${item.product_id}</div>
+                                <div class="cart-item-price">Количество: ${item.quantity}</div>
+                            </div>
+                            <button class="btn btn-danger" onclick="removeFromCart(${item.id})">✕ Удалить</button>
+                        </div>`;
+                    });
+                    document.getElementById("cartItems").innerHTML = html || "<p>Корзина пуста</p>";
+                });
+        }
+
+        function loadTickets() {
+            fetch(`${API_URL}/support/tickets`, { headers: { Authorization: `Bearer ${token}` } })
+                .then(r => r.json())
+                .then(tickets => {
+                    let html = "";
+                    tickets.forEach(t => {
+                        html += `<div class="card">
+                            <div class="card-header">
+                                <div>
+                                    <div class="card-title">${t.title}</div>
+                                    <div class="card-subtitle">Статус: ${t.status} | Приоритет: ${t.priority}</div>
+                                </div>
+                            </div>
+                        </div>`;
+                    });
+                    document.getElementById("ticketsList").innerHTML = html || "<p>Нет тикетов</p>";
+                });
+        }
+
+        function loadNotifications() {
+            fetch(`${API_URL}/notifications`, { headers: { Authorization: `Bearer ${token}` } })
+                .then(r => r.json())
+                .then(notifs => {
+                    let html = "";
+                    notifs.forEach(n => {
+                        html += `<div class="card">
+                            <div class="card-title">${n.title}</div>
+                            <div class="card-subtitle">${n.message || ""}</div>
+                            <button class="btn btn-secondary btn-sm" onclick="markNotificationRead(${n.id})">Отметить прочитанным</button>
+                        </div>`;
+                    });
+                    document.getElementById("notificationsList").innerHTML = html || "<p>Нет уведомлений</p>";
+                });
+        }
+
+        function addGrade() {
+            const subject = document.getElementById("gradeSubject").value;
+            const value = document.getElementById("gradeValue").value;
+            const comment = document.getElementById("gradeComment").value;
+
+            fetch(`${API_URL}/grades`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ subject, value, comment })
+            }).then(() => {
+                showAlert("Оценка добавлена", "success");
+                closeModal("addGradeModal");
+                loadGrades();
+            });
+        }
+
+        function addHomework() {
+            const subject = document.getElementById("hwSubject").value;
+            const text = document.getElementById("hwText").value;
+            const deadline = document.getElementById("hwDeadline").value;
+
+            fetch(`${API_URL}/homework`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ subject, text, deadline })
+            }).then(() => {
+                showAlert("ДЗ добавлено", "success");
+                closeModal("addHomeworkModal");
+                loadHomework();
+            });
+        }
+
+        function addTimetable() {
+            const day = document.getElementById("ttDay").value;
+            const time = document.getElementById("ttTime").value;
+            const subject = document.getElementById("ttSubject").value;
+            const room = document.getElementById("ttRoom").value;
+            const teacher = document.getElementById("ttTeacher").value;
+
+            fetch(`${API_URL}/timetable`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ day, time, subject, room, teacher })
+            }).then(() => {
+                showAlert("Урок добавлен", "success");
+                closeModal("addTimetableModal");
+                loadTimetable();
+            });
+        }
+
+        function addToCart(productId) {
+            fetch(`${API_URL}/cart`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ product_id: productId, quantity: 1 })
+            }).then(() => {
+                showAlert("Товар добавлен в корзину", "success");
+                loadCart();
+            });
+        }
+
+        function removeFromCart(itemId) {
+            fetch(`${API_URL}/cart/${itemId}`, {
+                method: "DELETE",
+                headers: { Authorization: `Bearer ${token}` }
+            }).then(() => {
+                showAlert("Товар удален", "success");
+                loadCart();
+            });
+        }
+
+        function checkout() {
+            const address = document.getElementById("deliveryAddress").value;
+            if (!address) {
+                showAlert("Укажите адрес доставки", "error");
+                return;
+            }
+
+            fetch(`${API_URL}/cart/checkout?delivery_address=${encodeURIComponent(address)}`, {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}` }
+            }).then(r => r.json()).then(data => {
+                showAlert(`Заказ №${data.order_id} оформлен!`, "success");
+                loadCart();
+            });
+        }
+
+        function submitFeedback() {
+            const subject = document.getElementById("feedbackSubject").value;
+            const message = document.getElementById("feedbackMessage").value;
+            const rating = document.getElementById("feedbackRating").value;
+
+            fetch(`${API_URL}/feedback`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ subject, message, rating })
+            }).then(() => {
+                showAlert("Спасибо за отзыв!", "success");
+                document.getElementById("feedbackSubject").value = "";
+                document.getElementById("feedbackMessage").value = "";
+                document.getElementById("feedbackRating").value = "";
+            });
+        }
+
+        function addTicket() {
+            const title = document.getElementById("ticketTitle").value;
+            const description = document.getElementById("ticketDescription").value;
+            const category = document.getElementById("ticketCategory").value;
+            const priority = document.getElementById("ticketPriority").value;
+
+            fetch(`${API_URL}/support/tickets`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ title, description, category, priority })
+            }).then(() => {
+                showAlert("Тикет создан", "success");
+                closeModal("addTicketModal");
+                loadTickets();
+            });
+        }
+
+        function updateProfile() {
+            const name = document.getElementById("profileName").value;
+            const phone = document.getElementById("profilePhone").value;
+
+            fetch(`${API_URL}/users/me`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ name, phone })
+            }).then(() => {
+                showAlert("Профиль обновлен", "success");
+            });
+        }
+
+        function changePassword() {
+            const oldPassword = document.getElementById("oldPassword").value;
+            const newPassword = document.getElementById("newPassword").value;
+
+            fetch(`${API_URL}/users/me/change-password`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ old_password: oldPassword, new_password: newPassword })
+            }).then(() => {
+                showAlert("Пароль изменен", "success");
+                document.getElementById("oldPassword").value = "";
+                document.getElementById("newPassword").value = "";
+            });
+        }
+
+        function updateHwStatus(hwId, status) {
+            fetch(`${API_URL}/homework/${hwId}/status?new_status=${status}`, {
+                method: "PUT",
+                headers: { Authorization: `Bearer ${token}` }
+            }).then(() => {
+                showAlert("Статус обновлен", "success");
+                loadHomework();
+            });
+        }
+
+        function filterProducts() {
+            loadProducts();
+        }
+
+        function filterHomework() {
+            const status = document.getElementById("homeworkFilter").value;
+            fetch(`${API_URL}/homework?status=${status}`, { headers: { Authorization: `Bearer ${token}` } })
+                .then(r => r.json())
+                .then(items => {
+                    let html = "";
+                    items.forEach(h => {
+                        html += `<div class="card">
+                            <div class="card-title">${h.subject}</div>
+                            <div class="card-subtitle">${h.text}</div>
+                            <div class="card-badge">Статус: ${h.status}</div>
+                        </div>`;
+                    });
+                    document.getElementById("homeworkList").innerHTML = html;
+                });
+        }
+
+        function markNotificationRead(notifId) {
+            fetch(`${API_URL}/notifications/${notifId}/read`, {
+                method: "PUT",
+                headers: { Authorization: `Bearer ${token}` }
+            }).then(() => {
+                loadNotifications();
+            });
+        }
+
+        // ==================== Search ====================
+
+        document.getElementById("searchInput").addEventListener("input", function(e) {
+            const query = e.target.value;
+            if (query.length < 2) {
+                document.getElementById("searchResults").classList.remove("active");
+                return;
+            }
+
+            fetch(`${API_URL}/search?q=${query}`, { headers: { Authorization: `Bearer ${token}` } })
+                .then(r => r.json())
+                .then(results => {
+                    let html = "";
+                    if (results.grades.length) {
+                        html += `<div class="search-result-category">Оценки</div>`;
+                        results.grades.forEach(g => {
+                            html += `<div class="search-result-item">${g.subject} - ${g.value}</div>`;
+                        });
+                    }
+                    if (results.homework.length) {
+                        html += `<div class="search-result-category">ДЗ</div>`;
+                        results.homework.forEach(h => {
+                            html += `<div class="search-result-item">${h.subject}</div>`;
+                        });
+                    }
+                    if (results.products.length) {
+                        html += `<div class="search-result-category">Товары</div>`;
+                        results.products.forEach(p => {
+                            html += `<div class="search-result-item">${p.name} - ${p.price}₽</div>`;
+                        });
+                    }
+                    document.getElementById("searchResults").innerHTML = html || "<div style='padding: 15px;'>Ничего не найдено</div>";
+                    document.getElementById("searchResults").classList.add("active");
+                });
+        });
+
+        // ==================== Init ====================
+
+        window.addEventListener("load", function() {
+            token = localStorage.getItem("token");
+            currentUser = JSON.parse(localStorage.getItem("user") || "null");
+            if (token && currentUser) {
+                setupUI();
+            } else {
+                showAlert("Требуется авторизация", "error");
+            }
+        });
+
+        // Close modals by clicking outside
+        window.onclick = function(e) {
+            if (e.target.classList.contains("modal")) {
+                e.target.classList.remove("active");
+            }
+        };
+    </script>
+</body>
+</html>
